@@ -1,0 +1,600 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stone Inventory</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 28px;
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    color: #263238;
+}
+
+.container {
+    max-width: 1450px;
+    margin: auto;
+}
+
+.header {
+    margin-bottom: 25px;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 30px;
+}
+
+.header p {
+    color: #718096;
+    margin-top: 8px;
+}
+
+.search-area,
+.inventory {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px #0000000a;
+}
+
+.search-area label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+#searchInput {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #d5dce3;
+    border-radius: 7px;
+    font-size: 16px;
+    outline: none;
+}
+
+#searchInput:focus {
+    border-color: #2563eb;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 18px;
+}
+
+.filter-group label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.filter-group select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d5dce3;
+    border-radius: 7px;
+    background: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.reset-btn {
+    margin-top: 15px;
+    padding: 11px 18px;
+    background: #334155;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.reset-btn:hover {
+    background: #1e293b;
+}
+
+.inventory-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    gap: 10px;
+}
+
+.inventory-header h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+#resultCount {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+th {
+    background: #f1f5f9;
+    color: #475569;
+    text-align: left;
+    padding: 14px 12px;
+    font-size: 13px;
+    text-transform: uppercase;
+}
+
+td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #edf0f3;
+    font-size: 14px;
+}
+
+tbody tr:hover {
+    background: #f8fafc;
+}
+
+.serial {
+    font-weight: bold;
+    color: #2563eb;
+}
+
+.empty {
+    text-align: center;
+    padding: 35px;
+    color: #94a3b8;
+}
+
+@media(max-width: 600px) {
+    body {
+        padding: 14px;
+    }
+
+    .header h1 {
+        font-size: 24px;
+    }
+
+    .inventory,
+    .search-area {
+        padding: 14px;
+    }
+
+    .filters {
+        grid-template-columns: 1fr;
+    }
+
+    th, td {
+        padding: 12px 10px;
+    }
+
+    .inventory-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Stone Inventory</h1>
+        <p>Stone Profile Management</p>
+    </div>
+
+    <!-- SEARCH AND FILTERS -->
+
+    <div class="search-area">
+
+        <label for="searchInput">
+            Search by Serial Number
+        </label>
+
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Enter Serial Number..."
+            oninput="searchInventory()"
+        >
+
+        <div class="filters">
+
+            <div class="filter-group">
+                <label for="locationFilter">
+                    Filter by Location
+                </label>
+
+                <select
+                    id="locationFilter"
+                    onchange="searchInventory()"
+                >
+                    <option value="">All Locations</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="nameFilter">
+                    Filter by Name
+                </label>
+
+                <select
+                    id="nameFilter"
+                    onchange="searchInventory()"
+                >
+                    <option value="">All Names</option>
+                </select>
+            </div>
+
+        </div>
+
+        <button
+            onclick="resetFilters()"
+            class="reset-btn"
+        >
+            Clear Filters
+        </button>
+
+    </div>
+
+    <!-- INVENTORY TABLE -->
+
+    <div class="inventory">
+
+        <div class="inventory-header">
+            <h2>Stone Profiles</h2>
+            <span id="resultCount"></span>
+        </div>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Serial Number</th>
+                        <th>Name</th>
+                        <th>Finishs</th>
+                        <th>Avg Size</th>
+                        <th>Qty</th>
+                        <th>Location</th>
+                    </tr>
+                </thead>
+
+                <tbody id="inventoryBody"></tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+// =====================================
+// STONE INVENTORY DATA
+// =====================================
+
+const inventoryCSV = `Serial Number,Name,Finishs,Avg Size,Qty,Location
+10304-36,TAJ MAHAL,ISB,95" X 78",51 SF / 1 SLAB,Memphis
+10308-30,TAJ MAHAL,ISB,123" X 81",69 SF / 1 SLAB,Nashville
+10308-38,TAJ MAHAL,ISB,135" X 80",74 SF / 1 SLAB,Nashville
+10316-40,TAJ MAHAL,ISB,128" X 81",71 SF / 1 SLAB,ATL
+10316-47,TAJ MAHAL,ISB,128" X 81",71 SF / 1 SLAB,ATL
+10316-48,TAJ MAHAL,ISB,128" X 81",71 SF / 1 SLAB,ATL
+10316-49,TAJ MAHAL,ISB,128" X 81",71 SF / 1 SLAB,ATL
+10316-52,TAJ MAHAL,ISB,128" X 81",71 SF / 1 SLAB,ATL
+10325-21,TAJ MAHAL,ISB,130" X 79",71 SF / 1 SLAB,Memphis
+10325-25,TAJ MAHAL,ISB,130" X 79",71 SF / 1 SLAB,Memphis
+10494-3,TAJ MAHAL,ISB,127" X 80",70 SF / 1 SLAB,Nashville
+10494-4,TAJ MAHAL,ISB,127" X 80",70 SF / 1 SLAB,Nashville
+10494-5,TAJ MAHAL,ISB,127" X 80",70 SF / 1 SLAB,Nashville
+10494-6,TAJ MAHAL,ISB,127" X 80",70 SF / 1 SLAB,Nashville
+10494-7,TAJ MAHAL,ISB,127" X 80",70 SF / 1 SLAB,Nashville
+10561-37,TAJ MAHAL,ISB,127" X 80",70 SF / 1 SLAB,Nashville
+10746-7,TAJ MAHAL,ISB,133" X 78",72 SF / 1 SLAB,Memphis
+10755-26,TAJ MAHAL,ISB,130" X 76",68 SF / 1 SLAB,Memphis
+10755-27,TAJ MAHAL,ISB,130" X 76",68 SF / 1 SLAB,Memphis
+10792-1,TAJ MAHAL,ISB,129" X 78",69 SF / 1 SLAB,Nashville
+10944-25,TAJ MAHAL,ISB,134" X 80",74 SF / 1 SLAB,Houston
+10944-26,TAJ MAHAL,ISB,134" X 80",74 SF / 1 SLAB,Houston
+10944-3,TAJ MAHAL,ISB,126" X 73",63 SF / 1 SLAB,Nashville
+10944-4,TAJ MAHAL,ISB,126" X 73",63 SF / 1 SLAB,Nashville
+10967-13,TAJ MAHAL,ISB,127" X 77",67 SF / 1 SLAB,Nashville
+10967-21,TAJ MAHAL,ISB,127" X 76",66 SF / 1 SLAB,Nashville
+10967-22,TAJ MAHAL,ISB,127" X 76",66 SF / 1 SLAB,ATL
+10967-26,TAJ MAHAL,ISB,127" X 76",66 SF / 1 SLAB,Nashville
+10974-37,TAJ MAHAL,ISB,133" X 79",72 SF / 1 SLAB,Nashville
+10979-15,TAJ MAHAL,ISB,125" X 71",61 SF / 1 SLAB,Nashville
+10979-16,TAJ MAHAL,ISB,125" X 77",66 SF / 1 SLAB,Nashville
+10979-17,TAJ MAHAL,ISB,125" X 70",60 SF / 1 SLAB,Nashville
+10979-25,TAJ MAHAL,ISB,125" X 67",57 SF / 1 SLAB,Nashville
+10979-26,TAJ MAHAL,ISB,125" X 67",57 SF / 1 SLAB,Nashville
+10979-27,TAJ MAHAL,ISB,125" X 67",57 SF / 1 SLAB,Nashville
+10979-28,TAJ MAHAL,ISB,125" X 67",57 SF / 1 SLAB,Nashville
+10979-29,TAJ MAHAL,ISB,124" X 59",50 SF / 1 SLAB,Nashville
+10979-33,TAJ MAHAL,ISB,125" X 77",66 SF / 1 SLAB,Nashville
+10979-36,TAJ MAHAL,ISB,133" X 78",72 SF / 1 SLAB,ATL
+10979-37,TAJ MAHAL,ISB,133" X 78",72 SF / 1 SLAB,ATL
+10979-38,TAJ MAHAL,ISB,133" X 78",72 SF / 1 SLAB,ATL
+10979-39,TAJ MAHAL,ISB,133" X 78",72 SF / 1 SLAB,ATL
+10979-40,TAJ MAHAL,ISB,133" X 78",72 SF / 1 SLAB,ATL
+11122-24,TAJ MAHAL,ISB,135" X 81",75 SF / 1 SLAB,ATL
+11122-25,TAJ MAHAL,ISB,125" X 65",56 SF / 1 SLAB,ATL
+11122-26,TAJ MAHAL,ISB,125" X 81",69 SF / 1 SLAB,ATL
+11122-27,TAJ MAHAL,ISB,125" X 81",69 SF / 1 SLAB,ATL
+11122-28,TAJ MAHAL,ISB,125" X 81",69 SF / 1 SLAB,ATL
+11122-29,TAJ MAHAL,ISB,125" X 81",69 SF / 1 SLAB,ATL
+11122-30,TAJ MAHAL,ISB,125" X 81",69 SF / 1 SLAB,ATL
+11122-31,TAJ MAHAL,ISB,125" X 81",69 SF / 1 SLAB,ATL
+11273-15,TAJ MAHAL,ISB,130" X 80",72 SF / 1 SLAB,ATL
+11273-16,TAJ MAHAL,ISB,130" X 80",72 SF / 1 SLAB,ATL
+11273-17,TAJ MAHAL,ISB,130" X 80",72 SF / 1 SLAB,ATL
+11273-18,TAJ MAHAL,ISB,130" X 80",72 SF / 1 SLAB,ATL
+11273-19,TAJ MAHAL,ISB,130" X 80",72 SF / 1 SLAB,ATL
+11273-20,TAJ MAHAL,ISB,130" X 80",72 SF / 1 SLAB,ATL
+11273-21,TAJ MAHAL,ISB,130" X 80",72 SF / 1 SLAB,ATL
+11273-23,TAJ MAHAL,ISB,136" X 80",75 SF / 1 SLAB,ATL
+11273-25,TAJ MAHAL,ISB,136" X 80",75 SF / 1 SLAB,ATL
+11273-26,TAJ MAHAL,ISB,136" X 80",75 SF / 1 SLAB,ATL
+11273-27,TAJ MAHAL,ISB,136" X 80",75 SF / 1 SLAB,ATL
+11273-28,TAJ MAHAL,ISB,136" X 80",75 SF / 1 SLAB,ATL
+11273-29,TAJ MAHAL,ISB,136" X 80",75 SF / 1 SLAB,ATL
+11273-30,TAJ MAHAL,ISB,136" X 80",75 SF / 1 SLAB,ATL
+11411-1,TAJ MAHAL,ISB,124" X 79",68 SF / 1 SLAB,Memphis
+11452-1,TAJ MAHAL,ISB,135" X 76",70 SF / 1 SLAB,Houston
+11452-10,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-11,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-12,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-13,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-14,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-15,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-16,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-17,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-18,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-19,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-2,TAJ MAHAL,ISB,135" X 76",70 SF / 1 SLAB,Houston
+11452-20,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-21,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-22,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-23,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-24,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-25,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-26,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-27,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-28,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-29,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-3,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-30,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-35,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-4,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-5,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-6,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-7,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-8,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11452-9,TAJ MAHAL,ISB,134" X 76",70 SF / 1 SLAB,Houston
+11455-22,TAJ MAHAL,ISB,128" X 76",67 SF / 1 SLAB,Nashville
+11455-36,TAJ MAHAL,ISB,128" X 75",66 SF / 1 SLAB,Nashville
+11455-38,TAJ MAHAL,ISB,128" X 76",67 SF / 1 SLAB,Nashville
+11597-1,TAJ MAHAL,ISB,132" X 76",69 SF / 1 SLAB,Memphis
+11597-10,TAJ MAHAL,ISB,131" X 75",68 SF / 1 SLAB,Memphis
+11597-11,TAJ MAHAL,ISB,132" X 75",68 SF / 1 SLAB,Memphis
+11597-12,TAJ MAHAL,ISB,131" X 75",68 SF / 1 SLAB,Memphis
+11597-13,TAJ MAHAL,ISB,130" X 74",66 SF / 1 SLAB,Memphis
+11597-14,TAJ MAHAL,ISB,131" X 75",68 SF / 1 SLAB,Memphis
+11597-15,TAJ MAHAL,ISB,132" X 75",68 SF / 1 SLAB,Memphis
+11597-16,TAJ MAHAL,ISB,133" X 75",69 SF / 1 SLAB,Memphis
+11597-19,TAJ MAHAL,ISB,133" X 75",69 SF / 1 SLAB,Memphis
+11597-2,TAJ MAHAL,ISB,132" X 76",69 SF / 1 SLAB,Memphis
+11597-20,TAJ MAHAL,ISB,133" X 75",69 SF / 1 SLAB,Memphis
+11597-21,TAJ MAHAL,ISB,133" X 75",69 SF / 1 SLAB,Memphis
+11597-22,TAJ MAHAL,ISB,133" X 75",69 SF / 1 SLAB,Memphis
+11597-23,TAJ MAHAL,ISB,133" X 75",69 SF / 1 SLAB,Memphis
+11597-24,TAJ MAHAL,ISB,131" X 75",68 SF / 1 SLAB,Memphis
+11597-7,TAJ MAHAL,ISB,131" X 76",69 SF / 1 SLAB,Memphis
+11597-8,TAJ MAHAL,ISB,131" X 75",68 SF / 1 SLAB,Memphis
+11597-9,TAJ MAHAL,ISB,131" X 75",68 SF / 1 SLAB,Memphis
+6354-11,TAJ MAHAL,ISB,129" X 81",72 SF / 1 SLAB,Houston
+9582-29,TAJ MAHAL,ISB,129" X 81",72 SF / 1 SLAB,Houston
+9777-32,TAJ MAHAL,ISB,120" X 79",65 SF / 1 SLAB,Nashville
+9921-19,TAJ MAHAL,ISB,128" X 80",71 SF / 1 SLAB,Nashville`;
+
+// =====================================
+// CONVERT CSV TO STONE RECORDS
+// =====================================
+
+const stones = inventoryCSV
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map(line => {
+        const parts = line.split(",");
+
+        return {
+            serial: parts[0],
+            name: parts[1],
+            finish: parts[2],
+            size: parts[3],
+            qty: parts[4],
+            location: parts[5]
+        };
+    });
+
+// =====================================
+// CREATE FILTER DROPDOWNS
+// =====================================
+
+function populateFilters() {
+
+    const locations = [
+        ...new Set(stones.map(stone => stone.location))
+    ].sort();
+
+    const names = [
+        ...new Set(stones.map(stone => stone.name))
+    ].sort();
+
+    const locationFilter =
+        document.getElementById("locationFilter");
+
+    const nameFilter =
+        document.getElementById("nameFilter");
+
+    locations.forEach(location => {
+        const option = document.createElement("option");
+        option.value = location;
+        option.textContent = location;
+        locationFilter.appendChild(option);
+    });
+
+    names.forEach(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        nameFilter.appendChild(option);
+    });
+}
+
+// =====================================
+// DISPLAY INVENTORY
+// =====================================
+
+function displayInventory(data) {
+
+    const body = document.getElementById("inventoryBody");
+    const count = document.getElementById("resultCount");
+
+    body.innerHTML = "";
+
+    count.textContent =
+        data.length + " profiles found";
+
+    if (data.length === 0) {
+
+        body.innerHTML = `
+            <tr>
+                <td colspan="6" class="empty">
+                    No stone profiles found.
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    data.forEach(stone => {
+
+        const row = document.createElement("tr");
+
+        [
+            stone.serial,
+            stone.name,
+            stone.finish,
+            stone.size,
+            stone.qty,
+            stone.location
+        ].forEach((value, index) => {
+
+            const cell = document.createElement("td");
+
+            cell.textContent = value;
+
+            if (index === 0) {
+                cell.className = "serial";
+            }
+
+            row.appendChild(cell);
+
+        });
+
+        body.appendChild(row);
+
+    });
+}
+
+// =====================================
+// SEARCH AND FILTER INVENTORY
+// =====================================
+
+function searchInventory() {
+
+    const search = document
+        .getElementById("searchInput")
+        .value
+        .trim()
+        .toLowerCase();
+
+    const location =
+        document.getElementById("locationFilter").value;
+
+    const name =
+        document.getElementById("nameFilter").value;
+
+    const filtered = stones.filter(stone => {
+
+        const matchesSerial =
+            stone.serial.toLowerCase().includes(search);
+
+        const matchesLocation =
+            !location || stone.location === location;
+
+        const matchesName =
+            !name || stone.name === name;
+
+        return (
+            matchesSerial &&
+            matchesLocation &&
+            matchesName
+        );
+
+    });
+
+    displayInventory(filtered);
+}
+
+// =====================================
+// CLEAR ALL FILTERS
+// =====================================
+
+function resetFilters() {
+
+    document.getElementById("searchInput").value = "";
+
+    document.getElementById("locationFilter").value = "";
+
+    document.getElementById("nameFilter").value = "";
+
+    searchInventory();
+}
+
+// =====================================
+// INITIALIZE WEBSITE
+// =====================================
+
+populateFilters();
+displayInventory(stones);
+
+</script>
+
+</body>
+</html>
